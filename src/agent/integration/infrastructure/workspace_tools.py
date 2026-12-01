@@ -205,6 +205,9 @@ class WorkspaceTools:
             rel_parts = file.relative_to(self.root).parts
             if not file.is_file() or any(p in _SKIP_DIRS for p in rel_parts) or file.stat().st_size > 1_000_000:
                 continue
+            real = file.resolve()  # a symlink inside the workspace may point outside it: never read through it
+            if real != self.root and self.root not in real.parents:
+                continue
             try:
                 lines = file.read_text(encoding="utf-8").splitlines()
             except (UnicodeDecodeError, OSError):

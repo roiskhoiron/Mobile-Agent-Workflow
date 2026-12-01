@@ -118,3 +118,14 @@ def test_local_docs(ws: Path) -> None:
     assert docs.publish("GH-1", "rencana", "# plan", dry_run=False) == "docs/tickets/GH-1/rencana.md"
     with pytest.raises(DomainError):
         docs.publish("GH-1", "../x", "", dry_run=False)
+
+
+def test_search_does_not_follow_symlinked_files_out_of_the_workspace(
+    ws: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    outside = tmp_path_factory.mktemp("outside")
+    (outside / "secret.txt").write_text("TOPSECRET-VALUE\n")
+    (ws / "src" / "leak.txt").symlink_to(outside / "secret.txt")
+    (ws / "linkdir").symlink_to(outside)
+    out = run(tools(ws), "search_text", pattern="TOPSECRET", path=".")
+    assert "TOPSECRET" not in out and out == "(no matches)"
