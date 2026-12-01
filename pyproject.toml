@@ -1,0 +1,107 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mobiledev-agent"
+version = "1.0.0"
+description = "Self-contained agentic runtime for the mobiledev agent workflow specs"
+requires-python = ">=3.11"
+# PyYAML: role/skill front matter and config/runtime.yaml are YAML.
+# jsonschema: tool inputs are validated against each tool's JSON schema.
+dependencies = ["PyYAML>=6", "jsonschema>=4"]
+
+[project.optional-dependencies]
+# Only the Anthropic model adapter needs the provider SDK.
+anthropic = ["anthropic>=2"]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.10", "import-linter>=2", "types-PyYAML", "types-jsonschema"]
+
+[project.scripts]
+agent = "agent.interfaces.cli.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/py"]
+pythonpath = ["src", "."]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+src = ["src", "tests", "evals"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
+packages = ["agent"]
+
+[[tool.mypy.overrides]]
+module = ["anthropic", "anthropic.*"]
+ignore_missing_imports = true
+
+[tool.importlinter]
+root_package = "agent"
+
+[[tool.importlinter.contracts]]
+name = "Layers inside each bounded context"
+type = "layers"
+containers = ["agent.workflow", "agent.execution", "agent.governance"]
+layers = ["infrastructure", "application", "domain"]
+
+[[tool.importlinter.contracts]]
+name = "Domain layers are pure (no application, infrastructure, interfaces, integration)"
+type = "forbidden"
+source_modules = ["agent.workflow.domain", "agent.execution.domain", "agent.governance.domain", "agent.shared"]
+forbidden_modules = [
+  "agent.workflow.application", "agent.workflow.infrastructure",
+  "agent.execution.application", "agent.execution.infrastructure",
+  "agent.governance.application", "agent.governance.infrastructure",
+  "agent.integration", "agent.interfaces",
+]
+
+[[tool.importlinter.contracts]]
+name = "Contexts do not import each other's domain"
+type = "independence"
+modules = ["agent.workflow.domain", "agent.execution.domain", "agent.governance.domain"]
+
+[[tool.importlinter.contracts]]
+name = "workflow does not reach into other contexts' domain"
+type = "forbidden"
+source_modules = ["agent.workflow"]
+forbidden_modules = ["agent.execution.domain", "agent.governance.domain"]
+
+[[tool.importlinter.contracts]]
+name = "execution does not reach into other contexts' domain"
+type = "forbidden"
+source_modules = ["agent.execution"]
+forbidden_modules = ["agent.workflow.domain", "agent.governance.domain"]
+
+[[tool.importlinter.contracts]]
+name = "governance does not reach into other contexts' domain"
+type = "forbidden"
+source_modules = ["agent.governance"]
+forbidden_modules = ["agent.workflow.domain", "agent.execution.domain"]
+
+[[tool.importlinter.contracts]]
+name = "Only application/infrastructure/interfaces see integration adapters"
+type = "forbidden"
+source_modules = ["agent.workflow.application", "agent.execution.application", "agent.governance.application"]
+forbidden_modules = ["agent.integration", "agent.interfaces"]
+
+[[tool.importlinter.contracts]]
+name = "Provider SDK only in integration infrastructure"
+type = "forbidden"
+source_modules = ["agent.workflow", "agent.execution", "agent.governance", "agent.shared", "agent.interfaces"]
+forbidden_modules = ["anthropic"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "No agent harness or framework in the runtime"
+type = "forbidden"
+source_modules = ["agent"]
+forbidden_modules = ["claude_agent_sdk", "langchain", "langgraph", "crewai", "autogen", "llama_index"]
