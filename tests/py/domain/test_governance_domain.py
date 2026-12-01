@@ -123,3 +123,10 @@ def test_gated_commands_need_approval_and_metacharacters_never_pass() -> None:
         p.evaluate(req("run_command", Effect.COMMAND, command="git push origin x; rm -rf /", role="release")).verdict
         is Verdict.DENY
     )
+
+
+def test_git_and_runtime_state_are_never_writable() -> None:
+    scope = PathScope(write=(".",))
+    assert scope.allows_write("src/a.py")
+    for path in (".git/config", ".agent/runs/x/events.jsonl", "./.git/HEAD"):
+        assert not scope.allows_write(path)

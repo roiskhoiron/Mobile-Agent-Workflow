@@ -146,3 +146,8 @@ def test_instructions_are_required_and_survive_replay() -> None:
         RunInstructions(" ", "b", ())
     run = new_run()
     assert Run.replay(run.pull_events()).instructions == INSTR
+
+
+def test_io_guard_is_active() -> None:
+    with pytest.raises(AssertionError, match="must not do I/O"):
+        open("/etc/hostname")  # noqa: SIM115

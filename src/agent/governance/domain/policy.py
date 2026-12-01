@@ -67,6 +67,7 @@ class PathScope:
 
     read: tuple[str, ...] = (".",)
     write: tuple[str, ...] = ()
+    never_write: tuple[str, ...] = (".git", ".agent")  # runtime state and git internals, whatever `write` says
 
     def __post_init__(self) -> None:
         for prefix in (*self.read, *self.write):
@@ -88,7 +89,7 @@ class PathScope:
         return self._within(path, self.read)
 
     def allows_write(self, path: str) -> bool:
-        return self._within(path, self.write)
+        return self._within(path, self.write) and not self._within(path, self.never_write)
 
 
 _SHELL_META = set(";&|`$<>()\n\\")
