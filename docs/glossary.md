@@ -26,5 +26,5 @@ When a spec term changes, update this table and the code in the same commit.
 | `TicketPlatform` | platform tiket (`rules.md` → Platform tiket) | integration | Where tickets live. 1.0 ships a local file adapter. |
 | `DocsPlatform` | platform dokumentasi (`rules.md` → Platform dokumentasi) | integration | Where reports and handoffs are written. Default `docs/` (spec), local file adapter. |
 | `ModelPort` | — (the model) | execution | The only way the runtime reaches a model. Provider is swappable. |
-| `Workspace` | repo project / worktree | integration | The directory tools may touch. Nothing outside it. |
+| `WorkspaceTools` | repo project / worktree | integration | The tools, bound to the workspace directory. Nothing outside it is read or written. |
 | `dry-run` | — | interfaces | Default for every write. Writes are described, not performed, until `--apply`. |
