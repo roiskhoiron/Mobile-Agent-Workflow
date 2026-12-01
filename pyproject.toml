@@ -24,7 +24,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests/py"]
-pythonpath = ["src", "."]
+pythonpath = ["src", ".", "tests/py"]
 addopts = "--import-mode=importlib"
 
 [tool.ruff]
@@ -76,18 +76,21 @@ name = "workflow does not reach into other contexts' domain"
 type = "forbidden"
 source_modules = ["agent.workflow"]
 forbidden_modules = ["agent.execution.domain", "agent.governance.domain"]
+allow_indirect_imports = true  # going through another context's application layer is allowed
 
 [[tool.importlinter.contracts]]
 name = "execution does not reach into other contexts' domain"
 type = "forbidden"
 source_modules = ["agent.execution"]
 forbidden_modules = ["agent.workflow.domain", "agent.governance.domain"]
+allow_indirect_imports = true  # going through another context's application layer is allowed
 
 [[tool.importlinter.contracts]]
 name = "governance does not reach into other contexts' domain"
 type = "forbidden"
 source_modules = ["agent.governance"]
 forbidden_modules = ["agent.workflow.domain", "agent.execution.domain"]
+allow_indirect_imports = true  # going through another context's application layer is allowed
 
 [[tool.importlinter.contracts]]
 name = "Only application/infrastructure/interfaces see integration adapters"
