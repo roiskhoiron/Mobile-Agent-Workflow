@@ -25,9 +25,10 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests/py"]
 pythonpath = ["src", "."]
+addopts = "--import-mode=importlib"
 
 [tool.ruff]
-line-length = 110
+line-length = 120
 target-version = "py311"
 src = ["src", "tests", "evals"]
 
@@ -46,6 +47,7 @@ ignore_missing_imports = true
 
 [tool.importlinter]
 root_package = "agent"
+include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "Layers inside each bounded context"
