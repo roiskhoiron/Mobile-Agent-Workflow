@@ -1,0 +1,45 @@
+# Scripted model for the dry-run demo of develop-tiket on examples/tickets/DEMO-1.md.
+# Each role's list is played turn by turn; see src/agent/integration/infrastructure/scripted_model.py.
+roles:
+  spv:
+    - text: Reading the ticket and the repository layout.
+      tool_calls: [{name: list_dir, input: {path: examples}}]
+      usage: {input: 2400, output: 120}
+    - tool_calls:
+        - name: submit_handoff
+          input:
+            status: ready
+            summary: Plan with one task and one test case.
+            inputs: [examples/tickets/DEMO-1.md]
+            outputs: {rencana: "Tugas 1: ganti teks sapaan.\nTC1 (AC1): layar utama menampilkan Halo."}
+            next_role: coder
+      usage: {input: 2600, output: 300}
+    - {text: Plan handed to the coder., usage: {input: 2700, output: 20}}
+  coder:
+    - tool_calls: [{name: write_file, input: {path: examples/demo-app/Greeting.kt, content: "const val GREETING = \"Halo\"\n"}}]
+      usage: {input: 3100, output: 200}
+    - tool_calls:
+        - name: submit_handoff
+          input: {status: ready, summary: "Greeting changed.", outputs: {perubahan: "examples/demo-app/Greeting.kt: Hello -> Halo"}, next_role: reviewer}
+      usage: {input: 3300, output: 150}
+    - {text: Done., usage: {input: 3400, output: 10}}
+  reviewer:
+    - tool_calls: [{name: run_command, input: {command: git status --short}}]
+      usage: {input: 2000, output: 80}
+    - tool_calls:
+        - name: submit_handoff
+          input: {status: ready, summary: "No performance, crash or security issue.", outputs: {review: "Lolos"}, next_role: qa}
+      usage: {input: 2100, output: 90}
+    - {text: Reviewed., usage: {input: 2200, output: 5}}
+  qa:
+    - tool_calls:
+        - name: submit_handoff
+          input: {status: ready, summary: "TC1 Lulus (simulated in dry-run).", outputs: {uji: "TC1 — Lulus"}, next_role: release}
+      usage: {input: 1800, output: 100}
+    - {text: Tested., usage: {input: 1900, output: 5}}
+  release:
+    - tool_calls:
+        - name: submit_handoff
+          input: {status: ready, summary: "Ready for review.", outputs: {ringkasan: "Rencana, perubahan, review, uji: lihat docs/tickets/DEMO-1/"}, next_role: null}
+      usage: {input: 1700, output: 120}
+    - {text: Released for review., usage: {input: 1800, output: 5}}

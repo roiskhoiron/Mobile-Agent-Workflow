@@ -58,6 +58,7 @@ class App:
     run_epic: RunEpic
     resume: ResumeRun
     tickets: LocalTicketPlatform
+    epics: FileEpicRepository
     tools_by_role: dict[str, tuple[str, ...]]
     policy_roles: set[str]
 
@@ -115,9 +116,10 @@ def build_app(
         config.section("flows"),
         str(config.section("prompt").get("preamble") or ""),
     )
+    epics = FileEpicRepository(state)
     runner = FlowRunner(
         specs,
-        FileEpicRepository(state),
+        epics,
         tickets,
         LocalDocsPlatform(workspace, str(config.section("docs").get("path", "docs"))),
         RoleRunnerBridge(ExecuteRole(deps), ContinueRun(deps)),
@@ -136,6 +138,7 @@ def build_app(
         RunEpic(runner),
         ResumeRun(runner),
         tickets,
+        epics,
         tools_by_role,
         set(policies),
     )

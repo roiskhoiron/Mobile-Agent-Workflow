@@ -41,6 +41,8 @@ class ScriptedModelAdapter:
             text = f"(script for role '{request.role}' has no turn {index + 1})"
             return ModelReply(text, (), [{"type": "text", "text": text}], 0, 0)
         turn = turns[index]
+        if turn.get("crash"):  # evals: simulate the process dying mid-run (not a model error)
+            raise RuntimeError("simulated crash (scripted turn)")
         if turn.get("error"):
             raise ModelError(str(turn["error"]), transient=bool(turn.get("transient")))
         calls = tuple(
