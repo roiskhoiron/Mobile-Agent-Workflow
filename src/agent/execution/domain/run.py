@@ -54,6 +54,20 @@ class Step:
 
 
 @dataclass(frozen=True)
+class RunInstructions:
+    """What the role was told. Stored in RunStarted so a resume rebuilds the same conversation."""
+
+    system_prompt: str
+    brief: str
+    tools: tuple[str, ...]
+    dry_run: bool = True
+
+    def __post_init__(self) -> None:
+        if not self.system_prompt.strip() or not self.brief.strip():
+            raise DomainError("a run needs a system prompt and a brief")
+
+
+@dataclass(frozen=True)
 class PendingGate:
     gate_id: str
     tool_call: ToolCall
@@ -61,7 +75,15 @@ class PendingGate:
 
 class Run:
     def __init__(
-        self, run_id: RunId, ticket_id: str, role: str, flow: str, flow_step: int, max_steps: int, budget: TokenBudget
+        self,
+        run_id: RunId,
+        ticket_id: str,
+        role: str,
+        flow: str,
+        flow_step: int,
+        max_steps: int,
+        budget: TokenBudget,
+        instructions: RunInstructions,
     ) -> None:
         if max_steps <= 0:
             raise DomainError("max_steps must be positive")
@@ -74,6 +96,8 @@ class Run:
         self.flow_step = flow_step
         self.max_steps = max_steps
         self.budget = budget
+        self.instructions = instructions
+        self.dropped_results = 0
         self.status = RunStatus.RUNNING
         self.stop_reason: StopReason | None = None
         self.steps: list[Step] = []
@@ -85,10 +109,32 @@ class Run:
     # ---- factory / rehydration -------------------------------------------------------------------
     @classmethod
     def start(
-        cls, run_id: RunId, ticket_id: str, role: str, flow: str, flow_step: int, max_steps: int, budget: TokenBudget
+        cls,
+        run_id: RunId,
+        ticket_id: str,
+        role: str,
+        flow: str,
+        flow_step: int,
+        max_steps: int,
+        budget: TokenBudget,
+        instructions: RunInstructions,
     ) -> Run:
-        run = cls(run_id, ticket_id, role, flow, flow_step, max_steps, budget)
-        run._record(RunStarted(str(run_id), ticket_id, role, flow, flow_step, max_steps, budget.limit))
+        run = cls(run_id, ticket_id, role, flow, flow_step, max_steps, budget, instructions)
+        run._record(
+            RunStarted(
+                str(run_id),
+                ticket_id,
+                role,
+                flow,
+                flow_step,
+                max_steps,
+                budget.limit,
+                instructions.system_prompt,
+                instructions.brief,
+                list(instructions.tools),
+                instructions.dry_run,
+            )
+        )
         return run
 
     @classmethod
@@ -104,6 +150,7 @@ class Run:
             first.flow_step,
             first.max_steps,
             TokenBudget(first.token_limit),
+            RunInstructions(first.system_prompt, first.brief, tuple(first.tools), first.dry_run),
         )
         for event in events[1:]:
             run._apply(event)
@@ -240,6 +287,7 @@ class Run:
                 self.budget = self.budget.consume(event.input_tokens + event.output_tokens)
         elif isinstance(event, ContextTrimmed):
             self.trims += 1
+            self.dropped_results = max(self.dropped_results, event.dropped_results)
         elif isinstance(event, RunPaused):
             self.status = RunStatus.PAUSED
             self.stop_reason = StopReason.GATE_PENDING

@@ -17,6 +17,10 @@ class RunStarted(DomainEvent):
     flow_step: int
     max_steps: int
     token_limit: int
+    system_prompt: str = ""
+    brief: str = ""
+    tools: list[str] = field(default_factory=list)
+    dry_run: bool = True
 
 
 @dataclass(frozen=True)

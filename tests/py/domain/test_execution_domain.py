@@ -1,13 +1,16 @@
 import pytest
 
 from agent.execution.domain.events import RunCompleted, RunPaused, RunStarted, StepCompleted
-from agent.execution.domain.run import Run, RunStatus
+from agent.execution.domain.run import Run, RunInstructions, RunStatus
 from agent.execution.domain.values import RunId, StopReason, TokenBudget, ToolCall, ToolResult
 from agent.shared.kernel import DomainError
 
 
 def new_run(max_steps: int = 5, limit: int = 1000) -> Run:
-    return Run.start(RunId("run-1"), "GH-1", "coder", "develop-tiket", 1, max_steps, TokenBudget(limit))
+    return Run.start(RunId("run-1"), "GH-1", "coder", "develop-tiket", 1, max_steps, TokenBudget(limit), INSTR)
+
+
+INSTR = RunInstructions("system", "brief", ("read_file",), dry_run=True)
 
 
 def call(cid: str = "c1", name: str = "read_file") -> ToolCall:
@@ -136,3 +139,10 @@ def test_unanswered_calls_after_crash() -> None:
     run.record_model_step("", (call("c1"), call("c2")), "[]", 1, 1, 1)
     run.record_tool_step(ToolResult("c1", "ok"), 1)
     assert [c.call_id for c in run.unanswered_tool_calls()] == ["c2"]
+
+
+def test_instructions_are_required_and_survive_replay() -> None:
+    with pytest.raises(DomainError):
+        RunInstructions(" ", "b", ())
+    run = new_run()
+    assert Run.replay(run.pull_events()).instructions == INSTR
