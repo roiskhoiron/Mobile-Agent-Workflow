@@ -50,6 +50,9 @@ class ToolCall:
             raise DomainError("a tool call needs an id and a tool name")
         object.__setattr__(self, "arguments", MappingProxyType(copy.deepcopy(dict(self.arguments))))
 
+    def __deepcopy__(self, memo: dict[int, object]) -> ToolCall:
+        return self  # immutable value object
+
     def to_dict(self) -> dict[str, Any]:
         return {"call_id": self.call_id, "name": self.name, "arguments": copy.deepcopy(dict(self.arguments))}
 

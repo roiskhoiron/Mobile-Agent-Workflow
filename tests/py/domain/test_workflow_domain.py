@@ -132,3 +132,13 @@ def test_done_requires_ready_to_review_and_unique_tickets() -> None:
         e.add_ticket(TicketId("GH-1"), "dup")
     with pytest.raises(DomainError):
         e.ticket("GH-9")
+
+
+def test_clear_gate_keeps_human_note_and_can_reset_attempts() -> None:
+    e = epic()
+    e.start_step("GH-1", "run-1")
+    assert e.find_ticket_by_run("run-1") is e.ticket("GH-1")
+    e.await_gate("GH-1", "gate-1")
+    e.clear_gate("GH-1", "gate-1", human_note=" use the v2 API ", retry=True)
+    t = e.ticket("GH-1")
+    assert t.human_notes == ["use the v2 API"] and t.attempts == 0 and t.active_run is None

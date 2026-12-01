@@ -127,6 +127,9 @@ class Handoff:
         if self.status is HandoffStatus.NEEDS_ANSWER and not self.questions:
             raise DomainError("a handoff that needs answers must list the questions")
 
+    def __deepcopy__(self, memo: dict[int, object]) -> Handoff:
+        return self  # immutable value object
+
 
 @dataclass
 class Ticket:
@@ -140,6 +143,7 @@ class Ticket:
     active_run: str | None = None
     handoffs: list[Handoff] = field(default_factory=list)
     attempts: int = 0
+    human_notes: list[str] = field(default_factory=list)
 
 
 _AGENT_MOVES = {
@@ -187,11 +191,20 @@ class Epic:
             raise DomainError(f"ticket {ticket_id} already waits for gate {ticket.pending_gate}")
         ticket.pending_gate = gate_id
 
-    def clear_gate(self, ticket_id: str, gate_id: str) -> None:
+    def clear_gate(self, ticket_id: str, gate_id: str, human_note: str = "", retry: bool = False) -> None:
+        """A human decided the gate. Their note travels with the ticket; `retry` starts the step afresh."""
         ticket = self.ticket(ticket_id)
         if ticket.pending_gate != gate_id:
             raise DomainError(f"ticket {ticket_id} is not waiting for gate {gate_id}")
         ticket.pending_gate = None
+        if human_note.strip():
+            ticket.human_notes.append(human_note.strip())
+        if retry:
+            ticket.attempts = 0
+            ticket.active_run = None
+
+    def find_ticket_by_run(self, run_id: str) -> Ticket | None:
+        return next((t for t in self.tickets.values() if t.active_run == run_id), None)
 
     def record_handoff(self, flow: SkillFlow, handoff: Handoff) -> None:
         ticket = self.ticket(str(handoff.ticket_id))
