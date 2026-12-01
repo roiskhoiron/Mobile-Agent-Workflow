@@ -102,23 +102,28 @@ class PermissionPolicy:
     command_allowlist: tuple[str, ...] = ()
     write_requires_approval: bool = True
     gated_tools: frozenset[str] = frozenset()
+    gated_commands: tuple[str, ...] = ()  # allowed only after a human approves (e.g. git push)
 
     @classmethod
     def deny_all(cls, role: str) -> PermissionPolicy:
         return cls(role)
 
-    def command_allowed(self, command: str) -> bool:
+    @staticmethod
+    def _matches(command: str, entries: tuple[str, ...]) -> bool:
         if not command.strip() or _SHELL_META & set(command):
             return False
         try:
             words = shlex.split(command)
         except ValueError:
             return False
-        for entry in self.command_allowlist:
+        for entry in entries:
             allowed = shlex.split(entry)
             if allowed and words[: len(allowed)] == allowed:
                 return True
         return False
+
+    def command_allowed(self, command: str) -> bool:
+        return self._matches(command, self.command_allowlist)
 
     def evaluate(self, request: ActionRequest) -> Decision:
         if request.role != self.role:
@@ -131,8 +136,12 @@ class PermissionPolicy:
                     return Decision(Verdict.DENY, f"write outside the role's path scope: '{path}'")
             elif not self.scope.allows_read(path):
                 return Decision(Verdict.DENY, f"read outside the role's path scope: '{path}'")
-        if request.effect is Effect.COMMAND and not self.command_allowed(request.command or ""):
-            return Decision(Verdict.DENY, f"command not on the allowlist: '{request.command}'")
+        if request.effect is Effect.COMMAND:
+            command = request.command or ""
+            if self._matches(command, self.gated_commands):
+                return Decision(Verdict.NEEDS_APPROVAL, f"command needs human approval: '{command}'")
+            if not self.command_allowed(command):
+                return Decision(Verdict.DENY, f"command not on the allowlist: '{request.command}'")
         if request.tool in self.gated_tools or (request.effect in WRITE_EFFECTS and self.write_requires_approval):
             return Decision(Verdict.NEEDS_APPROVAL, f"'{request.tool}' needs human approval")
         return Decision(Verdict.ALLOW, "allowed by policy")

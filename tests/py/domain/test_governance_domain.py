@@ -105,3 +105,21 @@ def test_gate_replay() -> None:
     assert again.status is GateStatus.REJECTED and again.approval == Approval("rois", False, "no")
     with pytest.raises(DomainError):
         Gate.replay([GateRejected("gate-1", "run-1", "rois")])
+
+
+def test_gated_commands_need_approval_and_metacharacters_never_pass() -> None:
+    p = PermissionPolicy(
+        "release", frozenset({"run_command"}), command_allowlist=("git status",), gated_commands=("git push origin",)
+    )
+    assert (
+        p.evaluate(req("run_command", Effect.COMMAND, command="git push origin fix/GH-1", role="release")).verdict
+        is Verdict.NEEDS_APPROVAL
+    )
+    assert (
+        p.evaluate(req("run_command", Effect.COMMAND, command="git push upstream main", role="release")).verdict
+        is Verdict.DENY
+    )
+    assert (
+        p.evaluate(req("run_command", Effect.COMMAND, command="git push origin x; rm -rf /", role="release")).verdict
+        is Verdict.DENY
+    )
