@@ -90,8 +90,9 @@ def load_config(path: Path, repo_root: Path | None = None) -> RuntimeConfig:
         if not isinstance(value, int) or value < 0:
             raise ConfigError(f"{path}: limits.{key} must be a non-negative integer")
     provider = raw["provider"]
-    if provider.get("name") not in ("anthropic", "scripted"):
-        raise ConfigError(f"{path}: provider.name must be 'anthropic' or 'scripted'")
+    name = str(provider.get("name") or "")
+    if name not in ("anthropic", "scripted") and ":" not in name:
+        raise ConfigError(f"{path}: provider.name must be 'anthropic', 'scripted' or 'package.module:AdapterClass'")
     for adapter in ("tickets", "docs"):
         if (raw.get(adapter) or {}).get("adapter", "local") != "local":
             raise ConfigError(f"{path}: {adapter}.adapter: only 'local' is implemented in 1.0")

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import importlib
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 from agent.execution.application.agent_loop import ContinueRun, ExecuteRole, LoopDeps
 from agent.execution.application.ports import Limits, ModelPort, ModelReply, ModelRequest
@@ -43,6 +45,16 @@ def build_model(config: RuntimeConfig, provider_override: str | None = None, scr
             fallbacks=str(provider.get("fallbacks") or ""),
             network_allowlist=tuple(config.section("network").get("allowlist") or ()),
         )
+    if isinstance(name, str) and ":" in name:  # any adapter class: "package.module:Class", built from provider.options
+        module_name, _, class_name = name.partition(":")
+        try:
+            factory = getattr(importlib.import_module(module_name), class_name)
+        except (ImportError, AttributeError) as exc:
+            raise ConfigError(f"provider '{name}' cannot be loaded: {exc}") from exc
+        model = factory(**dict(provider.get("options") or {}))
+        if not callable(getattr(model, "complete", None)):
+            raise ConfigError(f"provider '{name}' does not implement ModelPort.complete")
+        return cast(ModelPort, model)
     raise ConfigError(f"unknown provider '{name}'")
 
 

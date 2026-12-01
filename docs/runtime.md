@@ -109,9 +109,10 @@ cannot advance, and cannot be Done, while a gate is pending. Agents never move a
   (`role`, `purpose`, `produces`, optional `next_status`, `shared_docs`).
 - **Add a tool:** add a `ToolDef` (description, JSON schema, effect) and an executor in
   `integration/infrastructure/workspace_tools.py`; grant it to roles in the config; add tests.
-- **Add a model provider:** implement `ModelPort.complete(ModelRequest) -> ModelReply` in
-  `integration/infrastructure/`, keep the SDK types inside that module, and add a branch in
-  `interfaces/cli/wiring.build_model`. Then set `provider.name` in the config. Nothing else changes.
+- **Add a model provider:** write one adapter class that implements `ModelPort.complete(ModelRequest) ->
+  ModelReply` (keep the SDK types inside that module, as `integration/infrastructure/anthropic_model.py`
+  does), then point the config at it: `provider: {name: "package.module:MyAdapter", options: {...}}`.
+  No other code changes; `tests/py/infrastructure/test_provider_swap.py` proves it.
 - **Add a ticket or docs platform:** implement `TicketPlatformPort` / `DocsPlatformPort`
   (`workflow/application/ports.py`) in `integration/infrastructure/` and wire it in `wiring.py`.
 
