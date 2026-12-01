@@ -15,6 +15,7 @@
    git clone https://github.com/roiskhoiron/agent-workflow ~/agent-workflow
    bash ~/agent-workflow/install.sh && bash ~/agent-workflow/tests/run.sh   # harus "ALL PASS"
    ```
+   (`install.sh` di root adalah symlink ke `adapters/claude-code/install.sh`; harness ini opsional. Runtime sendiri tanpa harness: [runtime.md](runtime.md).)
    Tanpa argumen di terminal, installer bertanya: **coding agent** mana dan **scope** apa (lihat bagian berikut). Ia membuat jangkar `~/.agent-workflow/repo` (symlink ke repo ini, dirujuk semua skill/agen), symlink skill, hook guard (file JSON yang diubah di-backup sekali ke `*.bak-agent-workflow`), instruksi agen (sekali saja), dan job launchd housekeeping. Karena symlink, perubahan di repo langsung berlaku tanpa pasang ulang; pasang ulang hanya bila ada skill/agen/hook baru.
 
 ## Pilih coding agent dan scope

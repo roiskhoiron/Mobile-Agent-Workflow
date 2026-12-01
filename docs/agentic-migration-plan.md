@@ -9,11 +9,11 @@ Branch: `develop` (from `main` at `f8b897d`). Release tag: `agentic-1.0`, only w
 | Phase | Status |
 |---|---|
 | 0 Audit, language, plan | done |
-| 1 Domain model | not started |
-| 2 Application layer | not started |
-| 3 Infrastructure | not started |
-| 4 Interface, observability, evals | not started |
-| 5 Docs, harness adapter move | not started |
+| 1 Domain model | done |
+| 2 Application layer | done |
+| 3 Infrastructure | done |
+| 4 Interface, observability, evals | done |
+| 5 Docs, harness adapter move | done |
 
 (This table is updated at the end of each phase so work can resume from here.)
 

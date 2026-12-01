@@ -1,6 +1,32 @@
 # mobiledev-agent-workflow
 
-Tim agen AI coding (Claude Code, Codex, Gemini CLI, Cursor, OpenCode) + Orca untuk mengerjakan tiket di proyek mobile (native iOS/Android, KMP): dari cek tiket, menulis kode, uji di device, build, sampai PR/MR dan rilis. Dilengkapi pagar keamanan (`guard.sh`) dan pembersihan disk otomatis.
+Tim agen AI untuk mengerjakan tiket di proyek mobile (native iOS/Android, KMP): dari cek tiket, menulis kode, uji di device, build, sampai PR/MR dan rilis. Spec workflow (`agents/`, `skills/`) bisa dijalankan dua cara:
+
+| Cara | Untuk apa | Bergantung pada |
+| --- | --- | --- |
+| **Runtime sendiri** (`agent`, `src/agent`) — **agentic-1.0** | Menjalankan flow tanpa harness agen: loop, tool, pagar, dan gate milik repo ini | Hanya API model lewat `ModelPort` (Anthropic sekarang; provider bisa diganti) |
+| **Harness coding agent** (`adapters/claude-code/`, opsional) | Memakai spec sebagai skill di Claude Code, Codex, Gemini CLI, Cursor, OpenCode + Orca | Harness yang dipilih |
+
+**Pernyataan dependensi:** model bisa diganti (satu adapter + satu baris config), harness dimiliki repo ini. Kode di `src/` tidak mengimpor Claude Code atau framework agen mana pun (dicek `lint-imports`).
+
+### Mulai cepat: runtime
+
+```bash
+pip install -e ".[dev,anthropic]"
+agent validate-config                 # spec + config/runtime.yaml cocok?
+# demo dry-run tanpa API key (model scripted):
+agent run --flow develop-tiket --ticket DEMO-1 --provider scripted --tickets-dir examples/tickets
+agent approve <gate_id> --by <nama>   # gate dicetak oleh run
+agent resume <run_id> --provider scripted --tickets-dir examples/tickets
+agent logs <run_id> --provider scripted
+# model sungguhan: export ANTHROPIC_API_KEY=... ; tulis sungguhan: --apply (tetap lewat gate)
+```
+
+Semua yang menulis berjalan **dry-run** kecuali `--apply`. Penjelasan lengkap: [docs/runtime.md](docs/runtime.md). Yang belum ada: [docs/known-gaps.md](docs/known-gaps.md).
+
+### Mulai cepat: harness coding agent
+
+Dilengkapi pagar keamanan (`guard.sh`) dan pembersihan disk otomatis.
 
 **Coding agent bebas dipilih.** `install.sh` menanyakan agen mana yang dipasangi (satu, beberapa, atau semua) dan scope-nya: **global** (semua project di komputer ini) atau **project** (satu project saja). Fitur penuh (mode `--tim` dengan teammate) tetap paling lengkap di Claude Code; di agen lain `--tim` jatuh ke solo. Detail: [Pasang](docs/pasang.md#pilih-coding-agent-dan-scope).
 
@@ -13,10 +39,11 @@ Tim agen AI coding (Claude Code, Codex, Gemini CLI, Cursor, OpenCode) + Orca unt
 
 Dengan folder `docs/`, rencana dan laporan uji tiket masuk PR/MR yang sama dengan kodenya (`docs/tickets/<KODE>/`), jadi ikut direview. Acuan UI adalah **prototipe per state + halaman handover + token hasil bangun**, bukan gambar mockup. Detail: [Platform tiket & dokumentasi](docs/alur-kerja.md#platform-tiket).
 
-Status: **v1 terpasang**, siap uji coba di tiket nyata.
+Status: spec + harness **v1 terpasang**; runtime **agentic-1.0** (dry-run dan model scripted teruji, Anthropic diuji offline).
 
 ## Daftar isi
 1. [Mulai cepat](#mulai-cepat) dan [istilah penting](#istilah-penting) (di halaman ini)
+1. [Runtime agentic](docs/runtime.md): arsitektur DDD, cara menjalankan, model izin, alur gate, cara menambah peran/tool/adapter; [peta konteks](docs/context-map.md), [glosarium](docs/glossary.md), [known gaps](docs/known-gaps.md), [rencana migrasi](docs/agentic-migration-plan.md)
 2. [Alur kerja + papan kanban](docs/alur-kerja.md): `/validate-tiket`, `/develop-tiket` (semua flag), `/rilis-tiket`, `/branch-manager`, `/audit-issue`
 3. [Tim agen](docs/tim-agen.md): peran, nama, model
 4. [Pagar keamanan](docs/pagar-keamanan.md): yang diblokir guard, kapan agen berhenti dan bertanya
@@ -74,9 +101,14 @@ Semua flag dan alur tiap perintah: [docs/alur-kerja.md](docs/alur-kerja.md).
 | `skills/_shared/` | Aturan bersama: `rules.md` (tim, guard, git, worktree), `devices.md` (device & alat), `build-release.md`, `credentials.md`, `report-format.md` |
 | `agents/` | Peran agen (model, tugas, larangan) |
 | `bin/` | Skrip pembantu (tabel di [docs/alat.md](docs/alat.md)) |
-| `hooks/guard.sh` | Pagar keamanan |
+| `src/agent/` | Runtime agentic (DDD): `workflow`, `execution`, `governance`, `integration`, `interfaces/cli` |
+| `config/runtime.yaml` | Flow per perintah, izin per peran, gate, provider, batas (dicek `agent validate-config`) |
+| `evals/` | Skenario eval per peran pada runtime nyata dengan model scripted (`agent eval`) |
+| `examples/` | Tiket + skrip model untuk demo dry-run |
+| `tests/py/` | Tes Python: domain (tanpa I/O), aplikasi, infrastruktur, e2e CLI |
+| `adapters/claude-code/` | Opsional, khusus harness: `install.sh`, `hooks/guard.sh` (pagar keamanan), template instruksi. Symlink di path lama tetap berfungsi |
 | `ios-runner/` | XCUITest runner untuk iOS |
-| `tests/` | Tes skrip & guard: `bash tests/run.sh` |
+| `tests/` | Tes skrip & guard: `bash tests/run.sh` (sebagian butuh macOS) |
 | `docs/` | Panduan lengkap (alur kerja, tim agen, pagar, alat, pasang, masalah umum), rancangan ([design-summary.md](docs/design-summary.md)), spec dan rencana implementasi |
 
 ## Merawat dokumen ini
