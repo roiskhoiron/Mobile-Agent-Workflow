@@ -44,12 +44,13 @@ class LoopDeps:
 def drive(run: Run, deps: LoopDeps) -> RunOutcome:
     """Run the loop until the run stops. Saves after every step."""
     while not run.is_stopped:
+        if run.budget.exceeded:  # checked first: no tool runs once the budget is spent
+            _stop(run, deps, StopReason.TOKEN_BUDGET, f"used {run.budget.used} of {run.budget.limit} tokens")
+            break
         for call in run.unanswered_tool_calls():  # after a crash, or calls not yet handled
             if not _handle_call(run, call, deps) or run.is_stopped:
                 return outcome(run)
-        if run.budget.exceeded:
-            _stop(run, deps, StopReason.TOKEN_BUDGET, f"used {run.budget.used} of {run.budget.limit} tokens")
-        elif not run.has_step_room:
+        if not run.has_step_room:
             _stop(run, deps, StopReason.MAX_STEPS, f"reached max_steps={run.max_steps}")
         else:
             _model_turn(run, deps)

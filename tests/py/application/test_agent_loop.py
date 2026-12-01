@@ -137,3 +137,11 @@ def test_resume_after_crash_reexecutes_unanswered_calls() -> None:
     out = ContinueRun(deps)("run-1")
     assert out.status == "completed" and [c.arguments["path"] for c in tools.executed] == ["b"]
     assert not any(isinstance(e, RunFailed) for e in events)
+
+
+def test_budget_crossed_stops_before_running_the_requested_tools() -> None:
+    model = ScriptedModel({"coder": [Turn(calls=[("read_file", {"path": "a"})], tokens=(9000, 2000))]})
+    tools = FakeTools()
+    out = ExecuteRole(loop_deps(model, tools, limits=Limits(token_budget=5000)))(assign())
+    assert out.stop_reason == "token_budget"
+    assert tools.executed == []

@@ -38,4 +38,8 @@ only through an API port; the specs stay the source of truth and are loaded as c
   installations and hooks working.
 
 ### Fixed
+- `search_text` no longer reads through a symlink that points outside the workspace.
+- Allowlisted commands can no longer write or leave the workspace through their arguments
+  (`git log --output=/tmp/x`, absolute paths, `..`).
+- A run that crossed its token budget stops before running the tools of that last model turn.
 - `agents/product-designer.md`: front matter was not valid YAML (unquoted `: ` in the description).
