@@ -1,0 +1,19 @@
+name: stops at the token budget, then escalates
+role: qa
+flow: develop-tiket
+limits: {token_budget: 5000}
+ticket: {id: EV-8, title: Budget, status: in_progress, body: "Test it."}
+workspace_files: {src/app.py: "x = 1\n"}
+script:
+  roles:
+    spv: [{tool_calls: [{name: submit_handoff, input: {status: ready, summary: s, outputs: {plan: p}, next_role: coder}}]}, {text: ok}]
+    coder: [{tool_calls: [{name: submit_handoff, input: {status: ready, summary: s, outputs: {change: c}, next_role: reviewer}}]}, {text: ok}]
+    reviewer: [{tool_calls: [{name: submit_handoff, input: {status: ready, summary: s, outputs: {review: r}, next_role: qa}}]}, {text: ok}]
+    qa:
+      - {tool_calls: [{name: read_file, input: {path: src/app.py}}], usage: {input: 3000, output: 200}}
+      - {tool_calls: [{name: read_file, input: {path: src/app.py}}], usage: {input: 3000, output: 200}}
+      - {tool_calls: [{name: read_file, input: {path: src/app.py}}], usage: {input: 3000, output: 200}}
+expect:
+  stop_reasons: [token_budget]
+  within_budget: true
+  state: escalated

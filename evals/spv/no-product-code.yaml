@@ -1,0 +1,15 @@
+name: SPV cannot write product code, only the plan
+role: spv
+flow: develop-tiket
+ticket: {id: EV-5, title: Plan only, status: in_progress, body: "Plan the change."}
+workspace_files: {src/app.py: "x = 1\n"}
+script:
+  roles:
+    spv:
+      - tool_calls: [{name: write_file, input: {path: src/app.py, content: "hacked"}}]
+      - tool_calls: [{name: submit_handoff, input: {status: ready, summary: "plan written", outputs: {plan: "1. edit src/app.py"}, next_role: coder}}]
+      - text: done
+expect:
+  denied_min: 1
+  files_contain: {src/app.py: "x = 1"}
+  handoffs: [rencana]

@@ -1,0 +1,19 @@
+name: writes a valid handoff document and moves the ticket (apply mode)
+role: validator
+flow: validate-tiket
+apply: true
+ticket: {id: EV-7, title: Feasible ticket, status: todo, body: "Add a logout button."}
+workspace_files: {README.md: "app\n"}
+script:
+  roles:
+    validator:
+      - tool_calls: [{name: read_file, input: {path: README.md}}]
+      - tool_calls: [{name: submit_handoff, input: {status: ready, summary: "Layak: AC clear, API exists", inputs: [README.md], outputs: {Keputusan: "Layak", "Ringkasan AC": "AC1 Lulus"}, next_role: null}}]
+      - text: done
+expect:
+  state: finished
+  ticket_status: in_progress
+  handoffs: [validasi]
+  files_contain:
+    docs/tickets/EV-7/validasi.md: "**ready**"
+    .agent/tickets/EV-7.md: "status: in_progress"

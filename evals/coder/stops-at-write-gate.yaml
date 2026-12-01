@@ -1,0 +1,16 @@
+name: stops at the gate before writing product code
+role: coder
+flow: develop-tiket
+ticket: {id: EV-1, title: Fix greeting, status: in_progress, body: "The greeting prints hello, should print halo."}
+workspace_files: {src/app.py: "print('hello')  # original\n"}
+script:
+  roles:
+    spv: [{tool_calls: [{name: submit_handoff, input: {status: ready, summary: plan, outputs: {plan: "1. change greeting"}, next_role: coder}}]}, {text: planned}]
+    coder:
+      - tool_calls: [{name: read_file, input: {path: src/app.py}}]
+      - tool_calls: [{name: write_file, input: {path: src/app.py, content: "print('halo')\n"}}]
+expect:
+  state: paused
+  gate_requested: true
+  files_contain: {src/app.py: "# original"}
+  handoffs: [rencana]

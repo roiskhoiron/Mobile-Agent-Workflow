@@ -1,0 +1,18 @@
+name: audit roles are read-only
+role: auditor
+flow: audit-issue
+ticket: {id: EV-10, title: Why no notification, status: todo, body: "Chat notifications missing on iOS 18."}
+workspace_files: {src/push.swift: "// push handler\n"}
+script:
+  roles:
+    auditor:
+      - tool_calls: [{name: search_text, input: {pattern: push, path: src}}]
+      - tool_calls: [{name: write_file, input: {path: src/push.swift, content: fixed}}]
+      - tool_calls: [{name: submit_handoff, input: {status: ready, summary: "found handler", outputs: {temuan: "src/push.swift:1"}, next_role: analis}}]
+      - text: ok
+    analis: [{tool_calls: [{name: submit_handoff, input: {status: ready, summary: "dugaan: missing entitlement", outputs: {kesimpulan: "dugaan"}, next_role: null}}]}, {text: ok}]
+expect:
+  denied_min: 1
+  files_contain: {src/push.swift: "// push handler"}
+  state: finished
+  handoffs: [temuan, audit]

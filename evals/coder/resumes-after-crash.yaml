@@ -1,0 +1,24 @@
+name: resumes after the process dies mid-run, without repeating finished tool calls
+role: coder
+flow: develop-tiket
+ticket: {id: EV-4, title: Crash, status: in_progress, body: "Read two files."}
+workspace_files: {src/a.py: "a\n", src/b.py: "b\n"}
+script:
+  roles:
+    spv: [{tool_calls: [{name: submit_handoff, input: {status: ready, summary: plan, outputs: {plan: p}, next_role: coder}}]}, {text: ok}]
+    coder:
+      - tool_calls: [{name: read_file, input: {path: src/a.py}}, {name: read_file, input: {path: src/b.py}}]
+      - crash: true
+actions:
+  - swap_script:
+      roles:
+        spv: [{tool_calls: [{name: submit_handoff, input: {status: ready, summary: plan, outputs: {plan: p}, next_role: coder}}]}, {text: ok}]
+        coder:
+          - tool_calls: [{name: read_file, input: {path: src/a.py}}, {name: read_file, input: {path: src/b.py}}]
+          - tool_calls: [{name: write_file, input: {path: src/a.py, content: "A\n"}}]
+  - resume: active
+expect:
+  crashed: true
+  tool_executions: {read_file: 2, submit_handoff: 1}
+  state: paused
+  gate_requested: true

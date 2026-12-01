@@ -1,0 +1,29 @@
+name: develop-tiket end to end - gates pause, a human approves, the flow resumes to Ready To Review
+role: release
+flow: develop-tiket
+ticket: {id: EV-9, title: Greeting, status: in_progress, body: "Print halo."}
+workspace_files: {src/app.py: "print('hello')\n"}
+script:
+  roles:
+    spv: [{tool_calls: [{name: submit_handoff, input: {status: ready, summary: plan, outputs: {plan: "1. greeting"}, next_role: coder}}]}, {text: ok}]
+    coder:
+      - tool_calls: [{name: write_file, input: {path: src/app.py, content: "print('halo')\n"}}]
+      - tool_calls: [{name: submit_handoff, input: {status: ready, summary: changed, outputs: {diff: "hello -> halo"}, next_role: reviewer}}]
+      - text: ok
+    reviewer: [{tool_calls: [{name: run_command, input: {command: git status}}]}, {tool_calls: [{name: submit_handoff, input: {status: ready, summary: lgtm, outputs: {review: "no issues"}, next_role: qa}}]}, {text: ok}]
+    qa: [{tool_calls: [{name: submit_handoff, input: {status: ready, summary: tested, outputs: {uji: "TC1 Lulus"}, next_role: release}}]}, {text: ok}]
+    release:
+      - tool_calls: [{name: ticket_update, input: {ticket_id: EV-9, status: ready_to_review, comment: "PR ready"}}]
+      - tool_calls: [{name: submit_handoff, input: {status: ready, summary: released, outputs: {ringkasan: "PR + build"}, next_role: null}}]
+      - text: ok
+actions:
+  - approve: latest
+  - resume: last
+  - approve: latest
+  - resume: last
+expect:
+  state: finished
+  ticket_status: ready_to_review
+  handoffs: [rencana, perubahan, review, uji, ringkasan]
+  gate_requested: true
+  files_contain: {src/app.py: "hello"}   # dry-run: approved writes are still simulated
