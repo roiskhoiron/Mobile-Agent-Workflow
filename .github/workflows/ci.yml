@@ -1,0 +1,37 @@
+name: ci
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: pip install -e ".[dev,anthropic]"
+      - name: Ruff
+        run: ruff check src tests/py && ruff format --check src tests/py
+      - name: Mypy
+        run: mypy
+      - name: Import contracts
+        run: lint-imports
+      - name: Unit, application, infrastructure and e2e tests
+        run: pytest -q
+      - name: Domain tests without network or filesystem
+        run: pytest -q tests/py/domain -p no:cacheprovider
+      - name: Config matches the specs
+        run: agent validate-config
+      - name: Evals (scripted model)
+        run: agent eval
