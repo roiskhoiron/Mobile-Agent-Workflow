@@ -130,3 +130,31 @@ def test_git_and_runtime_state_are_never_writable() -> None:
     assert scope.allows_write("src/a.py")
     for path in (".git/config", ".agent/runs/x/events.jsonl", "./.git/HEAD"):
         assert not scope.allows_write(path)
+
+
+def test_allowlisted_commands_cannot_write_or_reach_outside_through_arguments() -> None:
+    for bad in (
+        "git log --output=/tmp/x",
+        "git diff --output x",
+        "git diff --ext-diff",
+        "git status /etc",
+        "git diff ../other-repo",
+        "git log ~/.ssh",
+        "git diff --no-index /etc/passwd x",
+    ):
+        assert CODER.evaluate(req("run_command", Effect.COMMAND, command=bad)).verdict is Verdict.DENY, bad
+    assert CODER.evaluate(req("run_command", Effect.COMMAND, command="git diff src/app.py")).allowed
+
+
+def test_ordinary_arguments_still_pass() -> None:
+    policy = PermissionPolicy(
+        "release",
+        frozenset({"run_command"}),
+        command_allowlist=("git log", "git diff", "git show"),
+        gated_commands=("git push origin", "xcodebuild test"),
+    )
+    for ok in ("git log main..develop --oneline", "git diff HEAD~1 -- src/a.py", "git show HEAD:src/a.py"):
+        assert policy.evaluate(req("run_command", Effect.COMMAND, command=ok, role="release")).allowed, ok
+    for gated in ("git push origin fix/GH-1", "xcodebuild test -scheme App -destination platform=iOS"):
+        verdict = policy.evaluate(req("run_command", Effect.COMMAND, command=gated, role="release")).verdict
+        assert verdict is Verdict.NEEDS_APPROVAL, gated

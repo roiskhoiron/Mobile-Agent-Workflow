@@ -93,6 +93,24 @@ class PathScope:
 
 
 _SHELL_META = set(";&|`$<>()\n\\")
+# Options that make an otherwise read-only command write files, run programs or leave the repository.
+_UNSAFE_OPTIONS = (
+    "--output",
+    "--ext-diff",
+    "--exec",
+    "--upload-pack",
+    "--receive-pack",
+    "--no-index",
+    "--git-dir",
+    "--work-tree",
+    "--config-env",
+)
+
+
+def _unsafe_argument(word: str) -> bool:
+    if word.startswith(("/", "~")) or ".." in word.split("/") or ".." in word.split("="):
+        return True
+    return word.startswith(_UNSAFE_OPTIONS) or "=/" in word or "=~" in word
 
 
 @dataclass(frozen=True)
@@ -120,7 +138,7 @@ class PermissionPolicy:
         for entry in entries:
             allowed = shlex.split(entry)
             if allowed and words[: len(allowed)] == allowed:
-                return True
+                return not any(_unsafe_argument(w) for w in words[len(allowed) :])
         return False
 
     def command_allowed(self, command: str) -> bool:

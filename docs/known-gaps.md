@@ -35,8 +35,10 @@ What 1.0 does not do, and why. Each item is a candidate next step.
   approver list or authentication.
 - **Network allowlist** covers the model adapter only. Commands that are allowed to run (e.g. `git fetch`)
   can reach the network; there is no sandbox.
-- **Command allowlist** is prefix based on split words; it blocks shell metacharacters but does not
-  understand each command's flags.
+- **Command allowlist** is prefix based on split words. It blocks shell metacharacters, absolute/home
+  paths, `..`, and a list of options known to write files or run programs (`--output`, `--ext-diff`,
+  `--exec`, `--no-index`, `--git-dir`, ...). It does not understand every flag of every command, so
+  keep allowlists short and put anything that writes under `gated_commands`.
 - **Mid-tool crashes** are handled at-least-once: a tool call that was executing when the process died
   runs again on resume. Writes are idempotent; commands may not be.
 - **Anthropic adapter** is tested offline (fake client, real SDK error classes) but not against the live
